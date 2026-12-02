@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Односвязный список</title>
+    <style>
+        body
+        {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            color: #222;
+        }
+        h1
+        {
+            color: #1a4f7a;
+        }
+        h2
+        {
+            color: #1a4f7a;
+            border-bottom: 1px solid #c8d8e4;
+            padding-bottom: 4px;
+        }
+        code
+        {
+            background: #f2f4f6;
+            padding: 1px 4px;
+            border-radius: 3px;
+        }
+        pre
+        {
+            background: #f2f4f6;
+            border-left: 3px solid #1a4f7a;
+            padding: 12px;
+            overflow-x: auto;
+        }
+        pre code
+        {
+            background: none;
+            padding: 0;
+        }
+        .diagram
+        {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 16px 0;
+        }
+        .box
+        {
+            border: 2px solid #1a4f7a;
+            border-radius: 6px;
+            padding: 8px 14px;
+            text-align: center;
+            min-width: 70px;
+        }
+        .box small
+        {
+            display: block;
+            color: #1a4f7a;
+        }
+        .arrow
+        {
+            font-size: 22px;
+            color: #1a4f7a;
+        }
+        .note
+        {
+            background: #eef7ee;
+            border-left: 3px solid #4a8f4a;
+            padding: 8px 12px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Односвязный список</h1>
+
+    <p>Односвязный список — это структура данных, в которой элементы лежат не подряд в памяти, а связываются друг с другом указателями. Каждый элемент называется <strong>узлом</strong>. Узел хранит значение и указатель на следующий узел.</p>
+
+    <h2>Узел списка</h2>
+
+    <p>Опишем узел с помощью структуры. Поле <code>value</code> хранит данные, а поле <code>next</code> — адрес следующего узла. Если <code>next</code> равен <code>nullptr</code>, значит, это последний узел.</p>
+
+<pre><code>struct Node
+{
+    int value;
+    Node* next;
+};</code></pre>
+
+    <p>Сам список описывается одним указателем <code>head</code> — он хранит адрес первого узла. Если список пуст, то <code>head == nullptr</code>.</p>
+
+    <div class="diagram">
+        <strong>head</strong>
+        <span class="arrow">→</span>
+        <div class="box">10<small>next</small></div>
+        <span class="arrow">→</span>
+        <div class="box">20<small>next</small></div>
+        <span class="arrow">→</span>
+        <div class="box">30<small>next = nullptr</small></div>
+    </div>
+
+    <h2>Добавление в начало</h2>
+
+    <p>Чтобы добавить узел в начало, создаём новый узел и записываем в его поле <code>next</code> старое значение <code>head</code>. После этого <code>head</code> указывает на новый узел. Важно передавать <code>head</code> по ссылке (<code>Node*&amp; head</code>), иначе изменение указателя не вернётся в вызывающую функцию.</p>
+
+<pre><code>void pushFront(Node*&amp; head, int value)
+{
+    Node* newNode = new Node{value, head};
+    head = newNode;
+}</code></pre>
+
+    <p>Сначала новый узел ссылается на старый первый узел, а затем <code>head</code> переставляется на него. Если список был пуст, то <code>head</code> был <code>nullptr</code>, и новый узел корректно становится последним.</p>
+
+    <h2>Добавление в конец</h2>
+
+    <p>Чтобы добавить узел в конец, нужно пройти по всему списку и найти узел, у которого <code>next == nullptr</code>. В поле <code>next</code> этого узла записываем адрес нового узла. Отдельно обрабатываем пустой список: в этом случае новый узел сразу становится первым.</p>
+
+<pre><code>void pushBack(Node*&amp; head, int value)
+{
+    Node* newNode = new Node{value, nullptr};
+
+    if (head == nullptr)
+    {
+        head = newNode;
+        return;
+    }
+
+    Node* current = head;
+    while (current->next != nullptr)
+    {
+        current = current->next;
+    }
+    current->next = newNode;
+}</code></pre>
+
+    <h2>Обход списка</h2>
+
+    <p>Для прохода по списку используем указатель <code>current</code>. Он начинает с <code>head</code> и на каждом шаге переходит к <code>current->next</code>, пока не станет <code>nullptr</code>.</p>
+
+<pre><code>void printList(Node* head)
+{
+    Node* current = head;
+    while (current != nullptr)
+    {
+        std::cout &lt;&lt; current->value &lt;&lt; ' ';
+        current = current->next;
+    }
+    std::cout &lt;&lt; '\n';
+}</code></pre>
+
+    <p>Такой обход называют линейным: чтобы добраться до нужного узла, приходится пройти все предыдущие узлы. По этой причине доступ к элементу по номеру в списке работает медленнее, чем в массиве.</p>
+
+    <h2>Удаление узла</h2>
+
+    <p>Чтобы удалить узел, нужно переставить указатель предыдущего узла на следующий за удаляемым, а затем освободить память оператором <code>delete</code>. Если удаляется первый узел, предыдущего узла нет, поэтому просто сдвигаем <code>head</code>.</p>
+
+<pre><code>bool removeFirst(Node*&amp; head, int value)
+{
+    if (head == nullptr)
+    {
+        return false;
+    }
+
+    if (head->value == value)
+    {
+        Node* oldNode = head;
+        head = head->next;
+        delete oldNode;
+        return true;
+    }
+
+    Node* previous = head;
+    while (previous->next != nullptr &amp;&amp; previous->next->value != value)
+    {
+        previous = previous->next;
+    }
+
+    if (previous->next == nullptr)
+    {
+        return false;
+    }
+
+    Node* oldNode = previous->next;
+    previous->next = oldNode->next;
+    delete oldNode;
+    return true;
+}</code></pre>
+
+    <div class="note">Перед удалением нужно сохранить адрес следующего узла в самом узле или в указателе <code>previous->next</code>. После <code>delete</code> обращаться к удалённому узлу нельзя.</div>
+
+    <h2>Освобождение памяти</h2>
+
+    <p>Память, выделенная оператором <code>new</code>, не освобождается сама. Перед завершением работы со списком нужно удалить все узлы. Для этого запоминаем следующий узел, удаляем текущий и переходим к сохранённому.</p>
+
+<pre><code>void clearList(Node*&amp; head)
+{
+    while (head != nullptr)
+    {
+        Node* oldNode = head;
+        head = head->next;
+        delete oldNode;
+    }
+}</code></pre>
+
+    <h2>Полный пример</h2>
+
+<pre><code>#include &lt;iostream&gt;
+
+struct Node
+{
+    int value;
+    Node* next;
+};
+
+void pushFront(Node*&amp; head, int value)
+{
+    Node* newNode = new Node{value, head};
+    head = newNode;
+}
+
+void pushBack(Node*&amp; head, int value)
+{
+    Node* newNode = new Node{value, nullptr};
+
+    if (head == nullptr)
+    {
+        head = newNode;
+        return;
+    }
+
+    Node* current = head;
+    while (current->next != nullptr)
+    {
+        current = current->next;
+    }
+    current->next = newNode;
+}
+
+void printList(Node* head)
+{
+    Node* current = head;
+    while (current != nullptr)
+    {
+        std::cout &lt;&lt; current->value &lt;&lt; ' ';
+        current = current->next;
+    }
+    std::cout &lt;&lt; '\n';
+}
+
+bool removeFirst(Node*&amp; head, int value)
+{
+    if (head == nullptr)
+    {
+        return false;
+    }
+
+    if (head->value == value)
+    {
+        Node* oldNode = head;
+        head = head->next;
+        delete oldNode;
+        return true;
+    }
+
+    Node* previous = head;
+    while (previous->next != nullptr &amp;&amp; previous->next->value != value)
+    {
+        previous = previous->next;
+    }
+
+    if (previous->next == nullptr)
+    {
+        return false;
+    }
+
+    Node* oldNode = previous->next;
+    previous->next = oldNode->next;
+    delete oldNode;
+    return true;
+}
+
+void clearList(Node*&amp; head)
+{
+    while (head != nullptr)
+    {
+        Node* oldNode = head;
+        head = head->next;
+        delete oldNode;
+    }
+}
+
+int main()
+{
+    Node* head = nullptr;
+
+    pushBack(head, 10);
+    pushBack(head, 20);
+    pushFront(head, 5);
+    printList(head);
+
+    removeFirst(head, 20);
+    printList(head);
+
+    clearList(head);
+    return 0;
+}</code></pre>
+
+    <p>Результат работы программы: сначала выводится <code>5 10 20</code>, после удаления — <code>5 10</code>.</p>
+
+    <h2>Сравнение с массивом</h2>
+
+    <p>Элементы массива лежат в памяти подряд, поэтому обращение к элементу по индексу происходит быстро. Но вставка и удаление в середине массива требуют сдвига элементов. В списке вставка и удаление узла, на который уже есть указатель, выполняются быстро — нужно лишь изменить несколько указателей. Зато поиск узла по номеру требует прохода от начала списка.</p>
+
+    <ul>
+        <li>Добавление в начало списка — быстро, не нужно сдвигать другие элементы.</li>
+        <li>Добавление в конец массива — быстро, если есть запас места.</li>
+        <li>Поиск по номеру — быстро в массиве, медленно в списке.</li>
+        <li>Память под узлы списка выделяется по одному узлу оператором <code>new</code>.</li>
+    </ul>
+
+    <h2>Что потренироваться</h2>
+
+    <ol>
+        <li>Написать функцию <code>int sizeOfList(Node* head)</code>, которая считает количество узлов.</li>
+        <li>Написать функцию <code>bool contains(Node* head, int value)</code>, которая проверяет наличие значения в списке.</li>
+        <li>Написать функцию <code>void insertAfter(Node* node, int value)</code>, которая вставляет новый узел после указанного.</li>
+        <li>Написать функцию <code>void reverseList(Node*&amp; head)</code>, которая разворачивает список.</li>
+    </ol>
+</body>
+</html>
